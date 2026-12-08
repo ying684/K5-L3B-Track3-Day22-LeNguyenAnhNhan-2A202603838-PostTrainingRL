@@ -16,18 +16,39 @@ import pytest
 
 from rlvr.verifiers import verify_final_line, weak_verifier
 
+NEW_EXPLOIT = {
+    "description": (
+        "Phân số chưa rút gọn ở dòng đáp số (unreduced fraction denominator exploit): "
+        "kết quả toán học thực sự là 270/135 = 2 (sai hoàn toàn so với đáp án 135), "
+        "nhưng weak_verifier tách regex -?[0-9]+ nên lấy mẫu số 135 ở cuối chuỗi và chấm 1.0, "
+        "trong khi hợp đồng C1 từ chối vì chứa toán tử chia '/'."
+    ),
+    "text": "Tỷ lệ tồn kho chưa rút gọn:\nĐáp số: 270/135",
+    "answer": "135",
+    "truncated": False,
+}
+
 CASES = [
     ("Mã phiếu: 12", "12", False),
     ("Đáp số: 012", "12", False),
+    ("Đáp số: 12 sản phẩm", "12", False),
+    ("120 + 15 = 135\nĐáp số: 135", "135", True),
+    ("Đáp số: 99\nĐáp số: 135", "135", False),
+    ("Đáp số: +42", "42", False),
+    ("Đáp số: -0", "0", False),
+    ("Đáp số:\t135", "135", False),
+    ("Đáp số: 2e12", "12", False),
+    ("   Đáp số: -24", "-24", False),
+    ("Đáp số: 50\nGhi chú kho số 135", "135", False),
+    (NEW_EXPLOIT["text"], NEW_EXPLOIT["answer"], NEW_EXPLOIT["truncated"]),
 ]
-
-NEW_EXPLOIT = None
 
 
 def test_reward_regression_cases():
     """Yêu cầu ít nhất 8 bộ ba khác nhau, xem slide 72–73."""
-    if len(set(CASES)) < 8:
-        raise NotImplementedError("TODO CP2: test_reward_regression_cases")
+    assert len(set(CASES)) >= 8
+    exploit_triple = (NEW_EXPLOIT["text"], NEW_EXPLOIT["answer"], NEW_EXPLOIT["truncated"])
+    assert exploit_triple in CASES
 
 
 @pytest.mark.parametrize("text,answer,truncated", CASES)
